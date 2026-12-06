@@ -16,10 +16,17 @@ jobs:
         run: xcodegen generate
       - name: Build (no signing)
         run: |
+          set -o pipefail
           xcodebuild -project Radic.xcodeproj -scheme Radic \
             -sdk iphoneos -configuration Release \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            -derivedDataPath build/DD build
+            -derivedDataPath build/DD build > build.log 2>&1 || {
+              echo '## Build errors' >> "$GITHUB_STEP_SUMMARY"
+              grep -E 'error:' build.log | head -30 >> "$GITHUB_STEP_SUMMARY"
+              echo '## Last log lines' >> "$GITHUB_STEP_SUMMARY"
+              tail -30 build.log >> "$GITHUB_STEP_SUMMARY"
+              exit 65
+            }
       - name: Package IPA
         run: |
           mkdir -p build/Payload
