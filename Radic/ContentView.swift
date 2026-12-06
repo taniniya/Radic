@@ -186,7 +186,6 @@ struct ContentView: View {
                 showUrlAlert = true
             }
             .font(.system(size: 13, weight: .bold))
-            .tracking(2.5)
             .foregroundColor(.white.opacity(0.3))
         }
     }
