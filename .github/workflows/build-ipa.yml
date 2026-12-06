@@ -1,0 +1,37 @@
+name: Build unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build (no signing)
+        run: |
+          xcodebuild -project Radic.xcodeproj -scheme Radic \
+            -sdk iphoneos -configuration Release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            -derivedDataPath build/DD build
+      - name: Package IPA
+        run: |
+          mkdir -p build/Payload
+          cp -r build/DD/Build/Products/Release-iphoneos/Radic.app build/Payload/
+          cd build && zip -r Radic-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Radic-unsigned-ipa
+          path: build/Radic-unsigned.ipa
+      - name: Publish IPA to Release v1.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v1.0 --title "Radic v1.0 (iOS)" --notes "Unsigned IPA for iOS 15+. Install via SideStore/AltStore/TrollStore." || true
+          gh release upload v1.0 build/Radic-unsigned.ipa --clobber
